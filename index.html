@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نبرد الکترون‌ها | بازی پیشرفته ردوکس</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700;900&display=swap');
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Vazirmatn', Tahoma, sans-serif;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body {
+            min-height: 100vh;
+            background: radial-gradient(circle at 50% 20%, #1a1a3a 0%, #0d0d1e 50%, #05050d 100%);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* ذرات معلق الکترون در پس‌زمینه */
+        .bg-particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .particle {
+            position: absolute;
+            background: #00ffff;
+            box-shadow: 0 0 10px #00ffff, 0 0 20px #00ffff;
+            border-radius: 50%;
+            animation: floatParticle 8s infinite linear;
+            opacity: 0.6;
+        }
+
+        @keyframes floatParticle {
+            0% { transform: translateY(105vh) scale(0.6); opacity: 0; }
+            50% { opacity: 0.8; }
+            100% { transform: translateY(-10vh) scale(1.2); opacity: 0; }
+        }
+
+        /* ظرف اصلی بازی */
+        .game-wrapper {
+            position: relative;
+            z-index: 1;
+            width: 95%;
+            max-width: 720px;
+            background: rgba(18, 22, 38, 0.85);
+            backdrop-filter: blur(18px);
+            border: 2px solid rgba(0, 229, 255, 0.3);
+            border-radius: 28px;
+            padding: 30px;
+            box-shadow: 0 0 50px rgba(0, 229, 255, 0.2), inset 0 0 20px rgba(0, 229, 255, 0.05);
+            text-align: center;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* هدر و تایتل نئونی */
+        .header-title {
+            font-size: 32px;
+            font-weight: 900;
+            background: linear-gradient(90deg, #00ffff, #ff007f);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 20px rgba(0, 255, 255, 0.4);
+            margin-bottom: 6px;
+        }
+
+        .header-subtitle {
+            font-size: 14px;
+            color: #8f9fc2;
+            margin-bottom: 20px;
+            letter-spacing: 0.5px;
+        }
+
+        /* داشبورد وضعیت بالای صفحه */
+        .status-bar {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            background: rgba(0, 0, 0, 0.45);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 18px;
+            padding: 12px 18px;
+            margin-bottom: 20px;
+            align-items: center;
+        }
+
+        .status-item {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            font-size: 13px;
+            color: #a4b3d6;
+        }
+
+        .status-val {
+            font-size: 20px;
+            font-weight: bold;
+            color: #fff;
+        }
+
+        .lives-val {
+            color: #ff3366;
+            letter-spacing: 4px;
+            font-size: 22px;
+            text-shadow: 0 0 10px rgba(255, 51, 102, 0.6);
+        }
+
+        .score-val {
+            color: #ffd700;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+        }
+
+        .timer-val {
+            color: #00e5ff;
+        }
+
+        /* نوار زمان پیش‌رونده */
+        .timer-line-container {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .timer-line {
+            height: 100%;
+            background: linear-gradient(90deg, #00ffff, #ff007f);
+            width: 100%;
+            transition: width 1s linear;
+        }
+
+        /* نمایشگر آزمایشگاه و واکنش */
+        .reaction-stage {
+            background: linear-gradient(180deg, rgba(30, 41, 67, 0.7), rgba(15, 23, 42, 0.9));
+            border-radius: 20px;
+            padding: 22px 15px;
+            border: 1px solid rgba(0, 229, 255, 0.25);
+            margin-bottom: 22px;
+            box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.5);
+        }
+
+        .reaction-badge {
+            display: inline-block;
+            background: rgba(0, 229, 255, 0.15);
+            color: #00e5ff;
+            border: 1px solid rgba(0, 229, 255, 0.4);
+            padding: 4px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            margin-bottom: 12px;
+        }
+
+        .equation-text {
+            font-size: 26px;
+            font-weight: 800;
+            color: #ffffff;
+            direction: ltr;
+            display: inline-block;
+            letter-spacing: 2px;
+            text-shadow: 0 0 12px rgba(255, 255, 255, 0.4);
+        }
+
+        /* انیمیشن پرتاب الکترون */
+        .electron-animation-area {
+            height: 28px;
+            position: relative;
+            margin-top: 8px;
+            overflow: hidden;
+        }
+
+        .moving-electron {
+            position: absolute;
+            font-size: 12px;
+            font-weight: bold;
+            color: #ffeb3b;
+            background: #e91e63;
+            padding: 2px 8px;
+            border-radius: 12px;
+            box-shadow: 0 0 10px #e91e63;
+            animation: shootElectrons 3s infinite ease-in-out;
+        }
+
+        @keyframes shootElectrons {
+            0% { left: 20%; opacity: 0; transform: scale(0.6); }
+            30% { opacity: 1; }
+            70% { opacity: 1; }
+            100% { left: 75%; opacity: 0; transform: scale(1.1); }
+        }
+
+        /* کادر پرسش چالش */
+        .question-title {
+            font-size: 20px;
+            font-weight: bold;
+            color: #ffea00;
+            margin-bottom: 22px;
+            text-shadow: 0 0 10px rgba(255, 234, 0, 0.4);
+        }
+
+        /* چیدمان گزینه‌ها */
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .opt-card {
+            background: linear-gradient(135deg, rgba(25, 33, 56, 0.9), rgba(16, 21, 38, 0.9));
+            color: #ffffff;
+            border: 2px solid rgba(255, 255, 255, 0.12);
+            padding: 16px 12px;
+            font-size: 20px;
+            font-weight: bold;
+            border-radius: 16px;
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            direction: ltr;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .opt-card:hover {
+            border-color: #00e5ff;
+            box-shadow: 0 0 20px rgba(0, 229, 255, 0.35);
+            transform: translateY(-4px) scale(1.02);
+            background: rgba(35, 48, 82, 0.9);
+        }
+
+        .opt-card.correct {
+            background: linear-gradient(135deg, #1b5e20, #2e7d32) !important;
+            border-color: #00e676 !important;
+            box-shadow: 0 0 25px rgba(0, 230, 118, 0.6) !important;
+            animation: bounce 0.4s ease;
+        }
+
+        .opt-card.wrong {
+            background: linear-gradient(135deg, #b71c1c, #c62828) !important;
+            border-color: #ff1744 !important;
+            box-shadow: 0 0 25px rgba(255, 23, 68, 0.6) !important;
+            animation: shake 0.4s ease;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.08); }
+        }
+
+        /* بازخورد تحلیل علمی */
+        .feedback-panel {
+            min-height: 55px;
+            font-size: 16px;
+            line-height: 1.7;
+            padding: 14px 20px;
+            border-radius: 14px;
+            margin-bottom: 20px;
+            display: none;
+            animation: fadeIn 0.3s;
+        }
+
+        .feedback-panel.correct-theme {
+            display: block;
+            background: rgba(46, 125, 50, 0.25);
+            border: 1px solid #4caf50;
+            color: #a7f3d0;
+        }
+
+        .feedback-panel.wrong-theme {
+            display: block;
+            background: rgba(198, 40, 40, 0.25);
+            border: 1px solid #f44336;
+            color: #fecdd3;
+        }
+
+        /* دکمه مرحله بعد */
+        .btn-action {
+            background: linear-gradient(90deg, #00ffff, #00b0ff);
+            color: #002233;
+            font-size: 18px;
+            font-weight: 900;
+            border: none;
+            padding: 14px 40px;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.4);
+            transition: all 0.25s;
+            display: none;
+            margin: 0 auto;
+        }
+
+        .btn-action:hover {
+            transform: scale(1.07);
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.7);
+        }
+
+        /* پایان بازی */
+        .game-over-view {
+            display: none;
+            padding: 20px 10px;
+        }
+
+        .end-heading {
+            font-size: 34px;
+            font-weight: 900;
+            margin-bottom: 15px;
+        }
+
+        .end-text {
+            font-size: 18px;
+            color: #c9d6ec;
+            margin-bottom: 25px;
+            line-height: 1.7;
+        }
+
+        .final-badge {
+            font-size: 28px;
+            color: #ffd700;
+            margin-bottom: 30px;
+            text-shadow: 0 0 15px rgba(255, 215, 0, 0.6);
+        }
+
+        .btn-restart {
+            background: linear-gradient(90deg, #ffd700, #ff9100);
+            color: #211500;
+            font-size: 18px;
+            font-weight: 900;
+            border: none;
+            padding: 14px 45px;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 0 25px rgba(255, 215, 0, 0.4);
+            transition: 0.2s;
+        }
+
+        .btn-restart:hover {
+            transform: scale(1.07);
+        }
+    </style>
+</head>
+<body><div style="font-size: 14px; color: #facc15; margin: 8px 0; text-align: center;">
+  دبیر: کیومرث اکبری | دبیرستان: شهید ستارپناهی | پایه: دوازدهم (تجربی / ریاضی)
+</div>
+
+
+<!-- پس‌زمینه ذرات الکترونی -->
+<div class="bg-particles" id="particles-field"></div>
+
+<div class="game-wrapper">
+    <div id="play-screen">
+        <h1 class="header-title">⚡ نبرد الکترون‌ها</h1>
+        <div class="header-subtitle">پایگاه فضایی تحلیل اکسایش، کاهش، اکسنده و کاهنده</div>
+
+        <!-- نوار وضعیت -->
+        <div class="status-bar">
+            <div class="status-item">
+                <span>سطح انرژی (جان)</span>
+                <span class="lives-val" id="lives-display">❤❤❤</span>
+            </div>
+            <div class="status-item">
+                <span>زمان باقی‌مانده</span>
+                <span class="status-val timer-val" id="time-display">15</span>
+            </div>
+            <div class="status-item">
+                <span>امتیاز کوانتومی</span>
+                <span class="status-val score-val" id="score-display">0</span>
+            </div>
+        </div>
+
+        <div class="timer-line-container">
+            <div class="timer-line" id="timer-progress"></div>
+        </div>
+
+        <!-- کارت واکنش -->
+        <div class="reaction-stage">
+            <div class="reaction-badge">⚗ شبیه‌ساز راکتور ردوکس</div>
+            <br>
+            <div class="equation-text" id="eq-display">Zn + Cu²⁺ ➔ Zn²⁺ + Cu</div>
+            <div class="electron-animation-area">
+                <span class="moving-electron">⚡ انتقال ۲ الکترون (e⁻)</span>
+            </div>
+        </div>
+
+        <!-- سؤال -->
+        <div class="question-title" id="question-display">گونهٔ کاهنده کدام است؟</div>
+
+        <!-- گزینه‌ها -->
+        <div class="options-grid" id="choices-container"></div>
+
+        <!-- پیام تحلیلی پاسخ -->
+        <div class="feedback-panel" id="analysis-panel"></div>
+
+        <button class="btn-action" id="btn-continue" onclick="nextStage()">مرحله بعدی ➔</button>
+    </div>
+
+    <!-- صفحه پایان بازی -->
+    <div class="game-over-view" id="end-screen">
+        <h2 class="end-heading" id="end-title">نتیجهٔ نبرد</h2>
+        <p class="end-text" id="end-desc"></p>
+        <div class="final-badge">امتیاز پایانی: <span id="final-points">0</span></div>
+        <button class="btn-restart" onclick="resetMission()">🔄 ورود مجدد به آزمایشگاه</button>
+    </div>
+</div>
+
+<script>
+// تولید ذرات الکترون در پس‌زمینه
+const particleField = document.getElementById("particles-field");
+for (let i = 0; i < 25; i++) {
+    const p = document.createElement("div");
+    p.className = "particle";
+    const size = Math.random() * 5 + 3;
+    p.style.width = size + "px";
+    p.style.height = size + "px";
+    p.style.left = Math.random() * 100 + "vw";
+    p.style.animationDuration = (Math.random() * 5 + 5) + "s";
+    p.style.animationDelay = (Math.random() * 5) + "s";
+    particleField.appendChild(p);
+}
+
+// سیستم صوت ساده با Web Audio API (بدون فایل دانلودی)
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playBeep(freq, type, duration) {
+    try {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.frequency.value = freq;
+        osc.type = type;
+        osc.start();
+        gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+        osc.stop(audioCtx.currentTime + duration);
+    } catch(e){}
+}
+
+function soundWin() { playBeep(587, "triangle", 0.15); setTimeout(()=>playBeep(880, "triangle", 0.3), 120); }
+function soundLose() { playBeep(220, "sawtooth", 0.25); setTimeout(()=>playBeep(140, "sawtooth", 0.4), 150); }
+
+// بانک سؤالات جذاب ردوکس
+const missionData = [
+    {
+        reaction: "Zn + Cu²⁺ ➔ Zn²⁺ + Cu",
+        question: "در این واکنش کدام گونه نقش «کاهنده» را ایفا می‌کند؟",
+        options: ["Zn", "Cu²⁺", "Zn²⁺", "Cu"],
+        answer: 0,
+        tip: "روی (Zn) دو الکترون به یون مس بخشیده، پس خود اکسایش یافته و کاهنده است!"
+    },
+    {
+        reaction: "2Fe²⁺ + Cl₂ ➔ 2Fe³⁺ + 2Cl⁻",
+        question: "کدام عامل در این واکنش «اکسنده» است؟",
+        options: ["Fe²⁺", "Cl₂", "Fe³⁺", "Cl⁻"],
+        answer: 1,
+        tip: "گاز کلر با دریافت الکترون کاهش یافته؛ پس شکارچی الکترون یعنی اکسنده است."
+    },
+    {
+        reaction: "2Na + Cl₂ ➔ 2NaCl",
+        question: "کدام اتم در حین این تبدیل دچار «اکسایش» شده است؟",
+        options: ["سدیم (Na)", "کلر (Cl₂)", "نمک (NaCl)", "هیچ‌کدام"],
+        answer: 0,
+        tip: "عدد اکسایش Na از 0 به 1+ ارتقا یافته، بنابراین اکسایش یافته است."
+    },
+    {
+        reaction: "CuO + H₂ ➔ Cu + H₂O",
+        question: "کدام بخش واکنش دچار «کاهش» شده است؟",
+        options: ["گاز هیدروژن (H₂)", "یون مس در CuO", "آب (H₂O)", "فلز مس"],
+        answer: 1,
+        tip: "یون مس Cu²⁺ الکترون ربوده و به مس خنثی تبدیل شده؛ یعنی کاهش یافته است."
+    },
+    {
+        reaction: "Mg + 2HCl ➔ MgCl₂ + H₂",
+        question: "کدام ماده به عنوان «دهنده الکترون» (کاهنده) عمل کرده است؟",
+        options: ["منیزیم (Mg)", "هیدروکلریک اسید", "منیزیم کلرید", "گاز H₂"],
+        answer: 0,
+        tip: "منیزیم فلزی با رها کردن الکترون‌ها اکسایش یافته و کاهنده بوده است."
+    },
+    {
+        reaction: "MnO₂ + 4HCl ➔ MnCl₂ + Cl₂ + 2H₂O",
+        question: "گونهٔ اکسندهٔ قدرتمند این فرایند کدام است؟",
+        options: ["HCl", "MnO₂", "MnCl₂", "Cl₂"],
+        answer: 1,
+        tip: "عدد اکسایش منگنز از 4+ به 2+ افت کرده؛ پس MnO₂ اکسنده است."
+    }
+];
+
+let stageIndex = 0;
+let userScore = 0;
+let userLives = 3;
+let isAnswerable = true;
+let timeLeft = 15;
+let timerLoop = null;
+
+function renderStage() {
+    isAnswerable = true;
+    timeLeft = 15;
+    updateTimerBar();
+
+    clearInterval(timerLoop);
+    timerLoop = setInterval(() => {
+        timeLeft--;
+        updateTimerBar();
+        if (timeLeft <= 0) {
+            clearInterval(timerLoop);
+            triggerTimeOut();
+        }
+    }, 1000);
+
+    const data = missionData[stageIndex];
+    document.getElementById("eq-display").innerText = data.reaction;
+    document.getElementById("question-display").innerText = data.question;
+
+    const analysis = document.getElementById("analysis-panel");
+    analysis.className = "feedback-panel";
+    analysis.innerText = "";
+
+    document.getElementById("btn-continue").style.display = "none";
+
+    const box = document.getElementById("choices-container");
+    box.innerHTML = "";
+
+    data.options.forEach((optText, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "opt-card";
+        btn.innerText = optText;
+        btn.onclick = () => evaluateChoice(idx);
+        box.appendChild(btn);
+    });
+}
+
+function updateTimerBar() {
+    document.getElementById("time-display").innerText = timeLeft;
+    const pct = (timeLeft / 15) * 100;
+    document.getElementById("timer-progress").style.width = pct + "%";
+}
+
+function triggerTimeOut() {
+    if (!isAnswerable) return;
+    isAnswerable = false;
+    soundLose();
+    userLives--;
+    refreshLives();
+
+    const analysis = document.getElementById("analysis-panel");
+    analysis.className = "feedback-panel wrong-theme";
+    analysis.innerText = "⏳ وقت تمام شد! " + missionData[stageIndex].tip;
+
+    checkSurvival();
+}
+
+function evaluateChoice(picked) {
+    if (!isAnswerable) return;
+    isAnswerable = false;
+    clearInterval(timerLoop);
+
+    const data = missionData[stageIndex];
+    const buttons = document.querySelectorAll(".opt-card");
+    const analysis = document.getElementById("analysis-panel");
+
+    if (picked === data.answer) {
+        soundWin();
+        buttons[picked].classList.add("correct");
+        userScore += (10 + timeLeft); // پاداش سرعت عمل!
+        document.getElementById("score-display").innerText = userScore;
+        analysis.className = "feedback-panel correct-theme";
+        analysis.innerText = "✨ کاملاً درست و علمی! " + data.tip;
+    } else {
+        soundLose();
+        buttons[picked].classList.add("wrong");
+        buttons[data.answer].classList.add("correct");
+        userLives--;
+        refreshLives();
+        analysis.className = "feedback-panel wrong-theme";
+        analysis.innerText = "💥 نادرست! " + data.tip;
+    }
+
+    checkSurvival();
+}
+
+function checkSurvival() {
+    if (userLives <= 0) {
+        setTimeout(endOfMissionLose, 1200);
+    } else {
+        document.getElementById("btn-continue").style.display = "block";
+    }
+}
+
+function refreshLives() {
+    let icons = "";
+    for (let i = 0; i < userLives; i++) icons += "❤";
+    document.getElementById("lives-display").innerText = icons || "💀";
+}
+
+function nextStage() {
+    stageIndex++;
+    if (stageIndex < missionData.length) {
+        renderStage();
+    } else {
+        endOfMissionWin();
+    }
+}
+
+function endOfMissionLose() {
+    document.getElementById("play-screen").style.display = "none";
+    document.getElementById("end-screen").style.display = "block";
+    document.getElementById("end-title").innerText = "💀 سوختن مدارها!";
+    document.getElementById("end-title").style.color = "#ff3366";
+    document.getElementById("end-desc").innerText = "انرژی سیستم به اتمام رسید. برای تسلط بر مفاهیم ردوکس، یک بار دیگر چالش را تکرار کنید.";
+    document.getElementById("final-points").innerText = userScore;
+}
+
+function endOfMissionWin() {
+    document.getElementById("play-screen").style.display = "none";
+    document.getElementById("end-screen").style.display = "block";
+    document.getElementById("end-title").innerText = "🏆 استاد بزرگ ردوکس!";
+    document.getElementById("end-title").style.color = "#00e5ff";
+    document.getElementById("end-desc").innerText = "شاهکار کردید! تمامی الکترون‌ها به درستی شناسایی و واکنش‌ها با موفقیت مهار شدند.";
+    document.getElementById("final-points").innerText = userScore;
+}
+
+function resetMission() {
+    stageIndex = 0;
+    userScore = 0;
+    userLives = 3;
+    refreshLives();
+    document.getElementById("score-display").innerText = userScore;
+    document.getElementById("end-screen").style.display = "none";
+    document.getElementById("play-screen").style.display = "block";
+    renderStage();
+}
+
+renderStage();
+</script>
+
+</body>
+</html>
